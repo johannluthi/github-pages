@@ -52,6 +52,15 @@ input[type=text]{padding:8px;font:inherit;border-radius:8px;border:1px solid var
 #pick .g{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0}
 #pick .g img{width:100%;border-radius:8px;cursor:pointer;border:3px solid transparent}
 #pick .g img.pris{opacity:.35}#pick .g img.on{border-color:var(--acc)}
+.grp h3{font-size:14px;margin:14px 0 6px;display:flex;align-items:center;gap:8px}
+@media(min-width:1000px){
+  main{max-width:1500px}
+  .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;align-items:start}
+  .grp{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 8px 8px}
+  .grp .row{background:var(--bg)}
+  .grp .row .pill{display:none}
+  .grp .row .n{min-width:0}
+}
 .x{border:0;background:none;color:var(--mut);font-size:18px;padding:4px 8px}
 </style>
 </head>
@@ -118,6 +127,7 @@ const app = document.getElementById("app");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const av = j => "";
 const avLocal = j => j.photo ? `<img class="av" src="photos/s${j.photo}.jpg" alt="">` : `<span class="av vide">👤</span>`;
+const groupes = l => [...COULEURS, ""].map(c=>[c, l.filter(j=>(j.couleur||"")===c)]).filter(g=>g[1].length);
 const pill = c => `<span class="pill ${c||"none"}">${c||"?"}</span>`;
 const joueur = id => S.joueurs.find(j=>j.id===id);
 const ordre = (a,b) => (COULEURS.indexOf(a.couleur)+1||9) - (COULEURS.indexOf(b.couleur)+1||9) || a.nom.localeCompare(b.nom,"fr");
@@ -142,7 +152,7 @@ function vueSeance(){
   </div>
   <div class="stats"><span>✅ ${pres} présents</span><span>❌ ${abs} absents</span><span>❔ ${liste.length-pres-abs} non indiqués</span><span class="${dus?"due":""}">👕 ${dus} maillot(s) à récupérer</span></div>
   <div class="filt"><button data-f="" class="${filtre?"":"on"}">Tous</button>${COULEURS.map(c=>`<button data-f="${c}" class="${filtre===c?"on":""}">${pill(c)}</button>`).join("")}</div>
-  ${vis.map(j=>{
+  <div class="cols">${groupes(vis).map(([c,l])=>`<section class="grp"><h3>${pill(c)} <span class="muted">${l.filter(j=>se[j.id]?.p===1).length} / ${l.length} présents</span></h3>${l.map(j=>{
     const e = se[j.id] || {};
     return `<div class="row" data-id="${j.id}">
       ${av(j)}<span class="n">${esc(j.nom)}</span>${pill(j.couleur)}
@@ -151,7 +161,7 @@ function vueSeance(){
         <select data-a="m"><option value="">aucun</option>${COULEURS.map(c=>`<option ${e.m===c?"selected":""}>${c}</option>`).join("")}</select>
         ${e.m ? `<label class="${e.r?"back":"due"}"><input type="checkbox" data-a="r" ${e.r?"checked":""}> ${e.r?"Rendu":"Pas encore rendu"}</label>` : ""}
       </div>` : ""}
-    </div>`;}).join("")}
+    </div>`;}).join("")}</section>`).join("")}</div>
   <p class="muted">Cocher « Présent » prête automatiquement un maillot de la couleur du joueur. Choisis « aucun » s'il a le sien.</p>`;
   document.getElementById("prev").onclick = ()=>{ date = decaler(date,-1); rendre(); };
   document.getElementById("next").onclick = ()=>{ date = decaler(date,1); rendre(); };
@@ -195,7 +205,8 @@ function vueJoueurs(){
     <p><input type="text" id="nv" placeholder="Prénom et initiale du nouveau joueur"> <button class="btn" id="add">Ajouter</button></p></div>
   <div class="box"><h2>Sauvegarde</h2>
     <p class="muted">Les données restent dans ce navigateur, sur cet appareil. Enregistre le fichier CSV après chaque entraînement : il s'ouvre dans Excel et sert à mettre à jour le suivi. Pour transférer les données sur un autre téléphone, charge ce même fichier avec « Charger un CSV ».</p>
-    <button class="btn" id="exp">Enregistrer le CSV</button><label class="btn">Charger un CSV<input type="file" id="imp" accept=".csv,.json" hidden></label>
+    <button class="btn" id="exp">Enregistrer le CSV</button><label class="btn">Fusionner un CSV<input type="file" id="fus" accept=".csv,.json" hidden></label><label class="btn">Remplacer par un CSV<input type="file" id="imp" accept=".csv,.json" hidden></label>
+    <p class="muted"><b>Fusionner</b> ajoute les données du fichier (par exemple celui de Sven) aux tiennes sans rien effacer : un joueur coché présent par l'un des deux reste présent, et un maillot marqué rendu par l'un des deux reste rendu. <b>Remplacer</b> efface les données de cet appareil.</p>
   </div>`;
   app.querySelectorAll(".row").forEach(r=>{
     const j = joueur(r.dataset.id);
@@ -211,12 +222,15 @@ function vueJoueurs(){
     a.href = URL.createObjectURL(new Blob(["\ufeff"+versCsv()],{type:"text/csv;charset=utf-8"}));
     a.download = "u12-3-presences-"+iso(new Date())+".csv"; a.click();
   };
-  document.getElementById("imp").onchange = e=>{
-    const f = e.target.files[0]; if(!f) return;
-    f.text().then(t=>{ const d = f.name.toLowerCase().endsWith(".json") ? JSON.parse(t) : depuisCsv(t); if(!d.joueurs || !d.joueurs.length) throw 0;
-      if(confirm("Remplacer les données de cet appareil par celles du fichier ?")){ S=d; sauver(); rendre(); } })
+  const lire = (e, suite)=>{
+    const f = e.target.files[0]; if(!f) return; e.target.value = "";
+    f.text().then(t=>{ const d = f.name.toLowerCase().endsWith(".json") ? JSON.parse(t) : depuisCsv(t); if(!d.joueurs || !d.joueurs.length) throw 0; suite(d); })
      .catch(()=>alert("Ce fichier n'est pas une sauvegarde valide."));
   };
+  document.getElementById("imp").onchange = e=>lire(e, d=>{
+    if(confirm("Remplacer toutes les données de cet appareil par celles du fichier ?")){ S=d; sauver(); rendre(); } });
+  document.getElementById("fus").onchange = e=>lire(e, d=>{ const r = fusionner(d); sauver(); rendre();
+    alert(`Fusion terminée : ${r.ajouts} information(s) ajoutée(s), ${r.modifs} mise(s) à jour, ${r.joueurs} nouveau(x) joueur(s).`); });
 }
 
 // ---------- CSV (séparateur « ; » pour Excel en français) ----------
@@ -257,6 +271,30 @@ function depuisCsv(t){
     else if(p.startsWith("a")) s[j.id] = {p:0};
   });
   return d;
+}
+
+// Fusion : rien n'est effacé. Présent l'emporte sur absent, rendu l'emporte sur non rendu.
+function fusionner(d){
+  const r = {ajouts:0, modifs:0, joueurs:0}, cor = {};
+  d.joueurs.forEach(x=>{
+    let j = S.joueurs.find(y=>y.nom.trim().toLowerCase()===x.nom.trim().toLowerCase());
+    if(!j){ j = {id:"j"+Date.now()+"_"+r.joueurs, nom:x.nom, couleur:x.couleur||"", actif:x.actif!==false}; if(x.photo) j.photo=x.photo; S.joueurs.push(j); r.joueurs++; }
+    else { if(!j.couleur && x.couleur){ j.couleur=x.couleur; r.modifs++; } if(!j.photo && x.photo) j.photo=x.photo; }
+    cor[x.id] = j.id;
+  });
+  Object.entries(d.seances||{}).forEach(([k,se])=>Object.entries(se).forEach(([id,e])=>{
+    const jid = cor[id]; if(!jid) return;
+    const s = S.seances[k] = S.seances[k] || {}, m = s[jid];
+    if(!m){ s[jid] = {...e}; r.ajouts++; return; }
+    let chg = false;
+    if(e.p===1 && m.p!==1){ m.p=1; m.m = m.m || e.m || ""; m.r = !!e.r; chg = true; }
+    else if(e.p===1 && m.p===1){
+      if(!m.m && e.m){ m.m=e.m; m.r=!!e.r; chg = true; }
+      else if(e.r && !m.r && (!e.m || e.m===m.m)){ m.r=true; chg = true; }
+    }
+    if(chg) r.modifs++;
+  }));
+  return r;
 }
 
 function choisirPhoto(j){
