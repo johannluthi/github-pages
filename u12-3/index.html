@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>U12-3 : présences et maillots</title>
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--mut:#667;--line:#ddd;--card:#f6f7f9;--acc:#c8102e;--ok:#1f8a4c;--no:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#14171c;--fg:#e9e9e9;--mut:#9aa3ad;--line:#333a44;--card:#1d2128;--ok:#4cc27e;--no:#ff6b61}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.4 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--fg)}
+header{position:sticky;top:0;z-index:5;background:var(--acc);color:#fff;padding:10px 12px}
+h1{font-size:17px;margin:0}
+nav.tabs{display:flex;gap:4px;margin-top:8px}
+nav.tabs button{flex:1;border:0;border-radius:6px;padding:8px 4px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:14px}
+nav.tabs button.on{background:#fff;color:var(--acc);font-weight:600}
+main{padding:12px;max-width:760px;margin:0 auto}
+.sess{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.sess button{width:42px;height:42px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);font-size:20px}
+.sess .d{flex:1;text-align:center}
+.sess .d b{display:block;font-size:17px;text-transform:capitalize}
+.sess .d small{color:var(--mut)}
+.stats{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.stats span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px}
+.filt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.filt button{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px}
+.filt button.on{outline:2px solid var(--acc)}
+.row{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;background:var(--card);flex-wrap:wrap}
+.row .n{flex:1;min-width:120px;font-weight:600}
+.pill{display:inline-block;min-width:58px;text-align:center;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:600;border:1px solid rgba(0,0,0,.25)}
+.Noir{background:#1b1b1b;color:#fff}.Bleu{background:#1e88d8;color:#fff}.Vert{background:#5cc23c;color:#111}.Jaune{background:#ffe23a;color:#111}.none{background:transparent;color:var(--mut);border-style:dashed}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--fg);padding:8px 10px;font:inherit;font-size:13px;min-width:70px}
+.seg button.p.on{background:var(--ok);color:#fff}
+.seg button.a.on{background:var(--no);color:#fff}
+.lend{width:100%;display:flex;align-items:center;gap:8px;padding:6px 0 0 2px;font-size:14px;flex-wrap:wrap}
+.lend select{padding:4px;font:inherit;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.lend label{display:flex;align-items:center;gap:6px;margin-left:auto;font-weight:600}
+.lend input{width:22px;height:22px}
+.due{color:var(--no)}.back{color:var(--ok)}
+select.col{padding:6px;font:inherit;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.muted{color:var(--mut);font-size:13px}
+.box{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;background:var(--card)}
+.box h2{font-size:16px;margin:0 0 8px}
+.btn{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:8px 12px;font:inherit;margin:4px 4px 0 0}
+input[type=text]{padding:8px;font:inherit;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.av{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;background:var(--line);border:0;padding:0}
+.av.vide{display:inline-flex;align-items:center;justify-content:center;color:var(--mut);font-size:18px}
+#pick{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:9}
+#pick>div{background:var(--bg);border-radius:12px;padding:12px;max-width:520px;max-height:90vh;overflow:auto}
+#pick .g{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0}
+#pick .g img{width:100%;border-radius:8px;cursor:pointer;border:3px solid transparent}
+#pick .g img.pris{opacity:.35}#pick .g img.on{border-color:var(--acc)}
+.x{border:0;background:none;color:var(--mut);font-size:18px;padding:4px 8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>U12-3 · présences et maillots</h1>
+  <nav class="tabs">
+    <button data-v="seance" class="on">Entraînement</button>
+    <button data-v="maillots">Maillots à rendre</button>
+    <button data-v="joueurs">Joueurs</button>
+  </nav>
+</header>
+<main id="app"></main>
+
+<script>
+// Liste de départ : prénom et initiale du nom, couleur de maillot de l'équipe.
+const DEPART = [
+ ["Sebastiano B.","Noir"],["Eduard B.","Noir"],["Henri G.","Noir"],["Joseph H.","Noir"],["Theodore H.","Noir"],
+ ["Daniel K. (G)","Noir"],["Liam L.","Noir"],["David L.","Noir"],["Alessandro L.","Noir"],["Alexis M.","Noir"],
+ ["Elias R.","Noir"],["Taylor R.","Noir"],["Rayan Z.","Noir"],
+ ["Mathys C.","Jaune"],["Jad G.","Jaune"],["Davi G.","Jaune"],["Maddox H.","Jaune"],["Alexandr I.","Jaune"],
+ ["Rayan M.","Jaune"],["Léon S.","Jaune"],
+ ["Danil D.","Bleu"],["Borys G.","Bleu"],["Nathan L.","Bleu"],["Zachary Yahya M.","Bleu"],
+ ["Elias B.","Vert"],["Rion I.","Vert"],["Isaac R.","Vert"],["Izia S.","Vert"],["Aiden T.","Vert"],
+ ["Ronnie B.","Jaune"],["Maylis E.","Jaune"]
+];
+// Portrait associé à chaque joueur (numéro de série 1 à 20 du photographe), à compléter.
+const PHOTOS = {};
+const NB_PHOTOS = 20;
+const COULEURS = ["Noir","Bleu","Vert","Jaune"];
+const JOURS = [3,5]; // mercredi, vendredi
+const CLE = "u12-3-presences-v1";
+
+// ---------- données ----------
+let S;
+function charger(){
+  try{ S = JSON.parse(localStorage.getItem(CLE)); }catch(e){ S = null; }
+  if(!S || !S.joueurs){
+    S = { joueurs: DEPART.map((j,i)=>({id:"j"+i, nom:j[0], couleur:j[1], actif:true})), seances:{} };
+    sauver();
+  }
+  S.joueurs.forEach(j=>{ if(j.photo===undefined && PHOTOS[j.nom]) j.photo = PHOTOS[j.nom]; });
+}
+function sauver(){ try{ localStorage.setItem(CLE, JSON.stringify(S)); }catch(e){} }
+
+// ---------- dates ----------
+const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const depuisIso = s => { const [y,m,j]=s.split("-").map(Number); return new Date(y,m-1,j); };
+function seanceProche(d){ // aujourd'hui si mercredi ou vendredi, sinon le prochain
+  d = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  while(!JOURS.includes(d.getDay())) d.setDate(d.getDate()+1);
+  return d;
+}
+function decaler(d, sens){
+  d = new Date(d); do d.setDate(d.getDate()+sens); while(!JOURS.includes(d.getDay()));
+  return d;
+}
+const joli = d => d.toLocaleDateString("fr-CH",{weekday:"long", day:"numeric", month:"long"});
+const court = s => depuisIso(s).toLocaleDateString("fr-CH",{weekday:"short", day:"2-digit", month:"2-digit"});
+
+// ---------- état de l'interface ----------
+let vue = "seance", date = seanceProche(new Date()), filtre = "";
+const app = document.getElementById("app");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const av = j => "";
+const avLocal = j => j.photo ? `<img class="av" src="photos/s${j.photo}.jpg" alt="">` : `<span class="av vide">👤</span>`;
+const pill = c => `<span class="pill ${c||"none"}">${c||"?"}</span>`;
+const joueur = id => S.joueurs.find(j=>j.id===id);
+const ordre = (a,b) => (COULEURS.indexOf(a.couleur)+1||9) - (COULEURS.indexOf(b.couleur)+1||9) || a.nom.localeCompare(b.nom,"fr");
+
+function rendre(){
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on", b.dataset.v===vue));
+  ({seance:vueSeance, maillots:vueMaillots, joueurs:vueJoueurs})[vue]();
+}
+
+function vueSeance(){
+  const k = iso(date), se = S.seances[k] || {};
+  const liste = S.joueurs.filter(j=>j.actif || se[j.id]).sort(ordre);
+  const vis = liste.filter(j=>!filtre || j.couleur===filtre);
+  const pres = liste.filter(j=>se[j.id]?.p===1).length, abs = liste.filter(j=>se[j.id]?.p===0).length;
+  const dus = liste.filter(j=>se[j.id]?.p===1 && se[j.id].m && !se[j.id].r).length;
+  const auj = iso(seanceProche(new Date()))===k;
+  app.innerHTML = `
+  <div class="sess">
+    <button id="prev" aria-label="Entraînement précédent">‹</button>
+    <div class="d"><b>${joli(date)}</b><small>${auj ? "Entraînement du jour / prochain" : `<a href="#" id="today">Revenir au prochain entraînement</a>`}</small></div>
+    <button id="next" aria-label="Entraînement suivant">›</button>
+  </div>
+  <div class="stats"><span>✅ ${pres} présents</span><span>❌ ${abs} absents</span><span>❔ ${liste.length-pres-abs} non indiqués</span><span class="${dus?"due":""}">👕 ${dus} maillot(s) à récupérer</span></div>
+  <div class="filt"><button data-f="" class="${filtre?"":"on"}">Tous</button>${COULEURS.map(c=>`<button data-f="${c}" class="${filtre===c?"on":""}">${pill(c)}</button>`).join("")}</div>
+  ${vis.map(j=>{
+    const e = se[j.id] || {};
+    return `<div class="row" data-id="${j.id}">
+      ${av(j)}<span class="n">${esc(j.nom)}</span>${pill(j.couleur)}
+      <div class="seg"><button class="p ${e.p===1?"on":""}" data-a="p">Présent</button><button class="a ${e.p===0?"on":""}" data-a="a">Absent</button></div>
+      ${e.p===1 ? `<div class="lend">👕 Maillot prêté :
+        <select data-a="m"><option value="">aucun</option>${COULEURS.map(c=>`<option ${e.m===c?"selected":""}>${c}</option>`).join("")}</select>
+        ${e.m ? `<label class="${e.r?"back":"due"}"><input type="checkbox" data-a="r" ${e.r?"checked":""}> ${e.r?"Rendu":"Pas encore rendu"}</label>` : ""}
+      </div>` : ""}
+    </div>`;}).join("")}
+  <p class="muted">Cocher « Présent » prête automatiquement un maillot de la couleur du joueur. Choisis « aucun » s'il a le sien.</p>`;
+  document.getElementById("prev").onclick = ()=>{ date = decaler(date,-1); rendre(); };
+  document.getElementById("next").onclick = ()=>{ date = decaler(date,1); rendre(); };
+  const t = document.getElementById("today"); if(t) t.onclick = ev=>{ ev.preventDefault(); date = seanceProche(new Date()); rendre(); };
+  app.querySelectorAll(".filt button").forEach(b=>b.onclick=()=>{ filtre=b.dataset.f; rendre(); });
+  app.querySelectorAll(".row [data-a]").forEach(el=>{
+    const ev = el.tagName==="BUTTON" ? "onclick" : "onchange";
+    el[ev] = ()=>{
+      const id = el.closest(".row").dataset.id, a = el.dataset.a;
+      const s = S.seances[k] = S.seances[k] || {}, e = s[id] = s[id] || {};
+      if(a==="p"){ if(e.p===1){ delete s[id]; } else { e.p=1; if(e.m===undefined) e.m = joueur(id).couleur || ""; e.r = e.r||false; } }
+      if(a==="a"){ if(e.p===0){ delete s[id]; } else { s[id] = {p:0}; } }
+      if(a==="m"){ e.m = el.value; e.r = false; }
+      if(a==="r"){ e.r = el.checked; }
+      if(!Object.keys(s).length) delete S.seances[k];
+      sauver(); rendre();
+    };
+  });
+}
+
+function vueMaillots(){
+  const dus = [];
+  Object.keys(S.seances).sort().forEach(k=>Object.entries(S.seances[k]).forEach(([id,e])=>{
+    if(e.p===1 && e.m && !e.r) dus.push({k,id,e});
+  }));
+  app.innerHTML = `<div class="box"><h2>👕 Maillots pas encore rendus (${dus.length})</h2>
+    ${dus.length ? dus.map(x=>`<div class="row">${joueur(x.id)?av(joueur(x.id)):""}<span class="n">${esc(joueur(x.id)?.nom||"?")}</span>${pill(x.e.m)}<span class="muted">${court(x.k)}</span>
+      <label style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" data-k="${x.k}" data-id="${x.id}" style="width:22px;height:22px"> Rendu</label></div>`).join("")
+    : `<p class="muted">Tous les maillots prêtés ont été rendus.</p>`}</div>
+    <div class="box"><h2>Par couleur</h2>${COULEURS.map(c=>`${pill(c)} ${dus.filter(x=>x.e.m===c).length} dehors`).join(" &nbsp; ")}</div>`;
+  app.querySelectorAll("input[data-k]").forEach(i=>i.onchange=()=>{ S.seances[i.dataset.k][i.dataset.id].r = true; sauver(); rendre(); });
+}
+
+function vueJoueurs(){
+  const nb = c => S.joueurs.filter(j=>j.actif && j.couleur===c).length;
+  app.innerHTML = `<div class="box"><h2>Couleur de maillot de chaque joueur</h2>
+    <p class="muted">${COULEURS.map(c=>`${pill(c)} ${nb(c)}`).join(" &nbsp; ")}</p>
+    ${S.joueurs.filter(j=>j.actif).sort(ordre).map(j=>`<div class="row" data-id="${j.id}"><span class="n">${esc(j.nom)}</span>
+      <select class="col"><option value="">Pas de couleur</option>${COULEURS.map(c=>`<option ${j.couleur===c?"selected":""}>${c}</option>`).join("")}</select>
+      <button class="x" title="Retirer de la liste" aria-label="Retirer ${esc(j.nom)}">✕</button></div>`).join("")}
+    <p><input type="text" id="nv" placeholder="Prénom et initiale du nouveau joueur"> <button class="btn" id="add">Ajouter</button></p></div>
+  <div class="box"><h2>Sauvegarde</h2>
+    <p class="muted">Les données restent dans ce navigateur, sur cet appareil. Enregistre le fichier CSV après chaque entraînement : il s'ouvre dans Excel et sert à mettre à jour le suivi. Pour transférer les données sur un autre téléphone, charge ce même fichier avec « Charger un CSV ».</p>
+    <button class="btn" id="exp">Enregistrer le CSV</button><label class="btn">Charger un CSV<input type="file" id="imp" accept=".csv,.json" hidden></label>
+  </div>`;
+  app.querySelectorAll(".row").forEach(r=>{
+    const j = joueur(r.dataset.id);
+    r.querySelector("select").onchange = e=>{ j.couleur = e.target.value; sauver(); rendre(); };
+        r.querySelector(".x").onclick = ()=>{ if(confirm(`Retirer ${j.nom} de la liste ? Son historique est conservé.`)){ j.actif=false; sauver(); rendre(); } };
+  });
+  document.getElementById("add").onclick = ()=>{
+    const n = document.getElementById("nv").value.trim(); if(!n) return;
+    S.joueurs.push({id:"j"+Date.now(), nom:n, couleur:"", actif:true}); sauver(); rendre();
+  };
+  document.getElementById("exp").onclick = ()=>{
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff"+versCsv()],{type:"text/csv;charset=utf-8"}));
+    a.download = "u12-3-presences-"+iso(new Date())+".csv"; a.click();
+  };
+  document.getElementById("imp").onchange = e=>{
+    const f = e.target.files[0]; if(!f) return;
+    f.text().then(t=>{ const d = f.name.toLowerCase().endsWith(".json") ? JSON.parse(t) : depuisCsv(t); if(!d.joueurs || !d.joueurs.length) throw 0;
+      if(confirm("Remplacer les données de cet appareil par celles du fichier ?")){ S=d; sauver(); rendre(); } })
+     .catch(()=>alert("Ce fichier n'est pas une sauvegarde valide."));
+  };
+}
+
+// ---------- CSV (séparateur « ; » pour Excel en français) ----------
+const ENTETE = ["Date","Jour","Joueur","Couleur","Photo","Actif","Présence","Maillot prêté","Rendu"];
+const cell = v => { v = String(v??""); return /[";\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
+function versCsv(){
+  const L = [ENTETE];
+  S.joueurs.forEach(j=>L.push(["","",j.nom,j.couleur||"",j.photo||"",j.actif?"oui":"non","","",""]));
+  Object.keys(S.seances).sort().forEach(k=>Object.entries(S.seances[k]).forEach(([id,e])=>{
+    const j = joueur(id); if(!j) return;
+    L.push([k.split("-").reverse().join("."), depuisIso(k).toLocaleDateString("fr-CH",{weekday:"long"}), j.nom, j.couleur||"", "", "",
+      e.p===1?"présent":"absent", e.p===1?(e.m||"aucun"):"", e.p===1&&e.m?(e.r?"oui":"non"):""]);
+  }));
+  return L.map(r=>r.map(cell).join(";")).join("\r\n")+"\r\n";
+}
+function lireCsv(t){
+  t = t.replace(/^\ufeff/,""); const sep = t.split("\n")[0].includes(";") ? ";" : ",";
+  const R=[]; let r=[], v="", q=false;
+  for(let i=0;i<t.length;i++){ const c=t[i];
+    if(q){ if(c=='"'){ if(t[i+1]=='"'){v+='"';i++;} else q=false; } else v+=c; }
+    else if(c=='"') q=true; else if(c==sep){ r.push(v); v=""; }
+    else if(c=="\n"){ r.push(v.replace(/\r$/,"")); R.push(r); r=[]; v=""; } else v+=c; }
+  if(v||r.length){ r.push(v); R.push(r); }
+  return R.filter(x=>x.some(y=>y.trim()));
+}
+function depuisCsv(t){
+  const R = lireCsv(t), h = R.shift().map(x=>x.trim()), c = n => h.indexOf(n);
+  if(c("Joueur")<0 || c("Date")<0) throw 0;
+  const d = {joueurs:[], seances:{}}, parNom = {};
+  const pj = nom => parNom[nom] || (parNom[nom] = (d.joueurs.push({id:"j"+d.joueurs.length, nom, couleur:"", actif:true}), d.joueurs[d.joueurs.length-1]));
+  R.forEach(r=>{ const g = n => (r[c(n)]||"").trim(), nom = g("Joueur"); if(!nom) return;
+    const j = pj(nom), date = g("Date");
+    if(!date){ j.couleur = COULEURS.includes(g("Couleur")) ? g("Couleur") : ""; j.photo = +g("Photo") || null; j.actif = g("Actif")!=="non"; return; }
+    const [jj,mm,aa] = date.split(".").map(Number); if(!aa) return;
+    const k = iso(new Date(aa<100?2000+aa:aa, mm-1, jj)), p = g("Présence").toLowerCase();
+    const s = d.seances[k] = d.seances[k] || {};
+    if(p.startsWith("p")){ const m = g("Maillot prêté"); s[j.id] = {p:1, m: COULEURS.includes(m)?m:"", r: g("Rendu").toLowerCase()==="oui"}; }
+    else if(p.startsWith("a")) s[j.id] = {p:0};
+  });
+  return d;
+}
+
+function choisirPhoto(j){
+  const pris = S.joueurs.filter(x=>x!==j && x.actif && x.photo).map(x=>x.photo);
+  const d = document.createElement("div"); d.id = "pick";
+  d.innerHTML = `<div><b>Photo de ${esc(j.nom)}</b><div class="g">${Array.from({length:NB_PHOTOS},(_,i)=>i+1).map(n=>
+    `<img src="photos/s${n}.jpg" data-n="${n}" class="${j.photo===n?"on":""} ${pris.includes(n)?"pris":""}" alt="Photo ${n}">`).join("")}</div>
+    <p class="muted">Les photos pâles sont déjà attribuées à un autre joueur.</p>
+    <button class="btn" data-n="0">Pas de photo</button><button class="btn" data-n="-1">Annuler</button></div>`;
+  d.onclick = e=>{ const n = +e.target.dataset?.n; if(e.target===d || n===-1){ d.remove(); return; }
+    if(!isNaN(n) && e.target.dataset.n!==undefined){ j.photo = n || null; sauver(); d.remove(); rendre(); } };
+  document.body.appendChild(d);
+}
+
+document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>{ vue=b.dataset.v; rendre(); });
+charger(); rendre();
+</script>
+</body>
+</html>
